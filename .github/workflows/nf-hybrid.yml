@@ -50,3 +50,42 @@ jobs:
             --remap 'flash:openfl' \
             --macro "addMetadata('@:build(openfl.utils._internal.NFShaderCompat.build())', 'openfl.display.Shader')" \
             -lib utest -lib lime -main Tests -cpp _ --no-output
+
+  publish-library:
+    name: Publish NF openfl library branch
+    needs: [typecheck]
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/NF-OpenFL-9.6.0-sync' && needs.typecheck.result == 'success' }}
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: source
+          fetch-depth: 1
+
+      - name: Package and push nf-haxelib
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -e
+          git config --global user.name "openfl-ci-bot"
+          git config --global user.email "openfl-ci-bot@users.noreply.github.com"
+          LIB_TREE="$RUNNER_TEMP/openfl-lib-tree"
+          if git ls-remote --exit-code --heads origin nf-haxelib >/dev/null 2>&1; then
+            git -C source fetch --depth=1 origin nf-haxelib
+            git -C source worktree add --detach "$LIB_TREE" FETCH_HEAD
+          else
+            git -C source worktree add --detach "$LIB_TREE"
+            git -C "$LIB_TREE" switch --orphan nf-haxelib
+          fi
+          rsync -a --delete --exclude '.git' --exclude '.github' --exclude 'tests' "$GITHUB_WORKSPACE/source/" "$LIB_TREE/"
+          cd "$LIB_TREE"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "nf-haxelib already up to date (CI run $RUN_ID)"
+          else
+            git commit -m "openfl 9.6.0 hybrid $SOURCE_SHA (CI run $RUN_ID)"
+            git push origin HEAD:nf-haxelib
+          fi
