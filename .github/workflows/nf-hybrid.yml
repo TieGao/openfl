@@ -1,0 +1,52 @@
+# NF-only CI: type-check the sources NovaFlare uses, without a platform build.
+# Equivalent to the second phase of _tools/tc.py: haxe <display args> --no-output,
+# with the local absolute classpaths replaced by CI haxelibs.
+name: NF hybrid (OpenFL 9.6.0)
+
+on:
+  push:
+    branches: [NF-OpenFL-9.6.0-sync]
+  pull_request:
+    branches: [NF-OpenFL-9.6.0-sync]
+  workflow_dispatch:
+
+env:
+  HAXE_VERSION: 4.3.7
+
+jobs:
+  typecheck:
+    if: >-
+      (github.event_name == 'pull_request' && github.base_ref == 'NF-OpenFL-9.6.0-sync') ||
+      (github.event_name != 'pull_request' && github.ref == 'refs/heads/NF-OpenFL-9.6.0-sync')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: krdlab/setup-haxe@v2
+        with:
+          haxe-version: ${{ env.HAXE_VERSION }}
+
+      - name: Set HAXEPATH
+        run: echo "HAXEPATH=$HAXE_STD_PATH/.." >> "$GITHUB_ENV"
+
+      # NF's OpenFL sources need the NF Lime macros; upstream Lime does not carry them.
+      - name: Install Haxe dependencies
+        run: |
+          haxelib install utest 1.13.2 --quiet < /dev/null
+          haxelib git lime https://github.com/IceTheAxe/lime.git NF-Lime-8.4.0-sync --always
+          haxelib dev openfl "$GITHUB_WORKSPACE"
+
+      # tests/xml/Tests.hx is the repository's XML test entry point. --no-output
+      # typechecks it (and every OpenFL class it pulls in) without linking a target.
+      - name: Type-check OpenFL XML tests
+        shell: bash
+        run: |
+          haxe \
+            -cp src -cp tests/xml/src -cp tests/xml \
+            --macro 'openfl.utils._internal.ExtraParamsMacro.include()' \
+            --macro 'lime._internal.macros.DefineMacro.run()' \
+            -D openfl -D openfl-unit-testing -D openfl_unit_testing \
+            -D integration -D native -D windows -D desktop \
+            --remap 'flash:openfl' \
+            --macro "addMetadata('@:build(openfl.utils._internal.NFShaderCompat.build())', 'openfl.display.Shader')" \
+            -lib utest -lib lime -main Tests -cpp _ --no-output
