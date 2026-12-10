@@ -1743,6 +1743,16 @@ import js.html.CanvasRenderingContext2D;
 				var hit = __hitTestFilledRects(px, py);
 				if (hit >= 0) return hit == 1;
 
+				if (__renderTransform == null)
+				{
+					__renderTransform = new Matrix();
+				}
+
+				if (__worldTransform == null)
+				{
+					__worldTransform = new Matrix();
+				}
+
 				#if (js && html5)
 				return CanvasGraphics.hitTest(this, px, py);
 				#elseif (lime_cffi)

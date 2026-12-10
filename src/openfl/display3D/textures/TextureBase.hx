@@ -313,21 +313,18 @@ class TextureBase extends EventDispatcher
 		#if (js && html5)
 		if (etc2Extension != null)
 		{
-			if ((etc2Extension : Dynamic).COMPRESSED_RGB8_ETC2 != null) __compressedFormats[ATFGPUFormat.ETC2] = (etc2Extension : Dynamic)
-				.COMPRESSED_RGB8_ETC2;
+			if ((etc2Extension : Dynamic).COMPRESSED_RGB8_ETC2 != null) __compressedFormats[ATFGPUFormat.ETC2] = (etc2Extension : Dynamic).COMPRESSED_RGB8_ETC2;
 			else if ((gl : Dynamic).COMPRESSED_RGB8_ETC2 != null) __compressedFormats[ATFGPUFormat.ETC2] = (gl : Dynamic).COMPRESSED_RGB8_ETC2;
 
 			if ((etc2Extension : Dynamic).COMPRESSED_RGBA8_ETC2_EAC != null) __compressedFormatsAlpha[ATFGPUFormat.ETC2] = (etc2Extension : Dynamic)
 				.COMPRESSED_RGBA8_ETC2_EAC;
-			else if ((gl : Dynamic).COMPRESSED_RGBA8_ETC2_EAC != null) __compressedFormatsAlpha[ATFGPUFormat.ETC2] = (gl : Dynamic)
-				.COMPRESSED_RGBA8_ETC2_EAC;
+			else if ((gl : Dynamic).COMPRESSED_RGBA8_ETC2_EAC != null) __compressedFormatsAlpha[ATFGPUFormat.ETC2] = (gl : Dynamic).COMPRESSED_RGBA8_ETC2_EAC;
 		}
 		else
 		{
 			// Fallback: WebGL2 ETC2 may not use an extension object
 			if ((gl : Dynamic).COMPRESSED_RGB8_ETC2 != null) __compressedFormats[ATFGPUFormat.ETC2] = (gl : Dynamic).COMPRESSED_RGB8_ETC2;
-			if ((gl : Dynamic).COMPRESSED_RGBA8_ETC2_EAC != null) __compressedFormatsAlpha[ATFGPUFormat.ETC2] = (gl : Dynamic)
-				.COMPRESSED_RGBA8_ETC2_EAC;
+			if ((gl : Dynamic).COMPRESSED_RGBA8_ETC2_EAC != null) __compressedFormatsAlpha[ATFGPUFormat.ETC2] = (gl : Dynamic).COMPRESSED_RGBA8_ETC2_EAC;
 		}
 		#end
 
