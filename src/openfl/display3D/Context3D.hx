@@ -268,6 +268,10 @@ import lime.math.Vector2;
 	@:noCompletion private static var __glDepthStencil:Int = -1;
 	@:noCompletion private static var __glMaxTextureMaxAnisotropy:Int = -1;
 	@:noCompletion private static var __glMaxViewportDims:Int = -1;
+	// NF keeps these for the engine's GPU VRAM readout; totalGPUMemory itself now counts
+	// the memory this context allocated, as upstream does.
+	@:noCompletion private static var __glMemoryCurrentAvailable:Int = -1;
+	@:noCompletion private static var __glMemoryTotalAvailable:Int = -1;
 	@:noCompletion private static var __glTextureMaxAnisotropy:Int = -1;
 
 	@:noCompletion private var gl:#if lime WebGLRenderContext #else Dynamic #end;
@@ -391,6 +395,16 @@ import lime.math.Vector2;
 				}
 			}
 			#end
+		}
+
+		if (__glMemoryTotalAvailable == -1)
+		{
+			var extension = gl.getExtension("NVX_gpu_memory_info");
+			if (extension != null)
+			{
+				__glMemoryTotalAvailable = extension.GPU_MEMORY_INFO_DEDICATED_VIDMEM_NVX;
+				__glMemoryCurrentAvailable = extension.GPU_MEMORY_INFO_CURRENT_AVAILABLE_VIDMEM_NVX;
+			}
 		}
 
 		#end
