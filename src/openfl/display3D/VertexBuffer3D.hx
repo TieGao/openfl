@@ -55,8 +55,9 @@ import lime._internal.backend.native.NativeCFFI;
 class VertexBuffer3D
 {
 	@:noCompletion private var __context:Context3D;
+	@:noCompletion private var __glBufferSize:Int = -1;
 	@:noCompletion private var __id:GLBuffer;
-	@:noCompletion private var __memoryUsage:Int = -1;
+	@:noCompletion private var __memoryUsage:Int;
 	@:noCompletion private var __numVertices:Int;
 	@:noCompletion private var __stride:Int;
 	@:noCompletion private var __tempFloat32Array:Float32Array;
@@ -74,6 +75,9 @@ class VertexBuffer3D
 		__id = gl.createBuffer();
 		__stride = __vertexSize * 4;
 		__usage = (bufferUsage == Context3DBufferUsage.DYNAMIC_DRAW) ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW;
+
+		__memoryUsage = __numVertices * __stride;
+		__context.__changeMemoryUsage(__memoryUsage);
 	}
 
 	/**
@@ -84,6 +88,9 @@ class VertexBuffer3D
 	{
 		var gl = __context.gl;
 		gl.deleteBuffer(__id);
+
+		__context.__changeMemoryUsage(-__memoryUsage);
+		__memoryUsage = 0;
 	}
 
 	/**
@@ -135,15 +142,16 @@ class VertexBuffer3D
 		if (byteLength >= 0 && byteLength < data.byteLength)
 		{
 			__context.__context.gles2.bufferData(gl.ARRAY_BUFFER, byteLength, data, __usage);
-			__memoryUsage = byteLength;
+			__glBufferSize = byteLength;
 			return;
 		}
 		#end
-		if (__memoryUsage == data.byteLength)
+		// The buffer has no data store until its first bufferData() call
+		if (__glBufferSize == data.byteLength)
 			gl.bufferSubData(gl.ARRAY_BUFFER, 0, data);
 		else
 			gl.bufferData(gl.ARRAY_BUFFER, data, __usage);
-		__memoryUsage = data.byteLength;
+		__glBufferSize = data.byteLength;
 	}
 
 	#if (cpp && lime && lime_cffi && !disable_cffi && !macro && (lime_opengl || lime_opengles))
