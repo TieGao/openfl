@@ -29,8 +29,9 @@ import openfl.Vector;
 @:final class IndexBuffer3D
 {
 	@:noCompletion private var __context:Context3D;
+	@:noCompletion private var __glBufferSize:Int = -1;
 	@:noCompletion private var __id:GLBuffer;
-	@:noCompletion private var __memoryUsage:Int = -1;
+	@:noCompletion private var __memoryUsage:Int;
 	@:noCompletion private var __numIndices:Int;
 	@:noCompletion private var __tempUInt16Array:UInt16Array;
 	@:noCompletion private var __usage:Int;
@@ -44,6 +45,9 @@ import openfl.Vector;
 		__id = gl.createBuffer();
 
 		__usage = (bufferUsage == Context3DBufferUsage.DYNAMIC_DRAW) ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW;
+
+		__memoryUsage = __numIndices * 2;
+		__context.__changeMemoryUsage(__memoryUsage);
 	}
 
 	/**
@@ -54,6 +58,9 @@ import openfl.Vector;
 	{
 		var gl = __context.gl;
 		gl.deleteBuffer(__id);
+
+		__context.__changeMemoryUsage(-__memoryUsage);
+		__memoryUsage = 0;
 	}
 
 	/**
@@ -96,11 +103,12 @@ import openfl.Vector;
 		if (data == null) return;
 		var gl = __context.gl;
 		__context.__bindGLElementArrayBuffer(__id);
-		if (__memoryUsage == data.byteLength)
+		// The buffer has no data store until its first bufferData() call
+		if (__glBufferSize == data.byteLength)
 			gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, data);
 		else
 			gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, data, __usage);
-		__memoryUsage = data.byteLength;
+		__glBufferSize = data.byteLength;
 	}
 
 	/**

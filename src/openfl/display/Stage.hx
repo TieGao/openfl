@@ -334,6 +334,13 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 	#end
 
 	/**
+		The browser zoom factor, which Starling multiplies into its content
+		scale. OpenFL renders at the window's own scale, so this is always 1,
+		as in AIR.
+	**/
+	public var browserZoomFactor(get, never):Float;
+
+	/**
 		Specifies the effective pixel scaling factor of the stage. This
 		value is 1 on standard screens and HiDPI (Retina display)
 		screens. When the stage is rendered on HiDPI screens the pixel
@@ -911,6 +918,18 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 	public var supportedOrientations(get, never):Vector<StageOrientation>;
 
 	/**
+		This represents current state of vsync of underlying graphics solution.
+		We can enable/disable vsync, so we would immediately render without
+		waiting for next VSYNC'ed state. Reading the property is valid at
+		anytime. However, setting the property is valid only after the
+		`VsyncStateChangeAvailabilityEvent` has fired.
+
+		_OpenFL target support:_ Not currently supported, except when targeting
+		Flash or AIR. Setting the property has no effect.
+	**/
+	public var vsyncEnabled(get, set):Bool;
+
+	/**
 		The associated Lime Window instance for this Stage.
 	**/
 	public var window(default, null):Window;
@@ -1055,6 +1074,7 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 	@:noCompletion private var __transparent:Bool;
 	@:noCompletion private var __uncaughtErrorEvents:UncaughtErrorEvents;
 	@:noCompletion private var __wasDirty:Bool;
+	@:noCompletion private var __vsyncEnabled:Bool = false;
 	@:noCompletion private var __wasFullscreen:Bool;
 	#if lime
 	@:noCompletion private var __primaryTouch:Touch;
@@ -1075,6 +1095,9 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 			"color": {
 				get: untyped #if haxe4 js.Syntax.code #else __js__ #end ("function () { return this.get_color (); }"),
 				set: untyped #if haxe4 js.Syntax.code #else __js__ #end ("function (v) { return this.set_color (v); }")
+			},
+			"browserZoomFactor": {
+				get: untyped #if haxe4 js.Syntax.code #else __js__ #end ("function () { return this.get_browserZoomFactor (); }")
 			},
 			"contentsScaleFactor": {
 				get: untyped #if haxe4 js.Syntax.code #else __js__ #end ("function () { return this.get_contentsScaleFactor (); }")
@@ -1104,6 +1127,10 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 			"scaleMode": {
 				get: untyped #if haxe4 js.Syntax.code #else __js__ #end ("function () { return this.get_scaleMode (); }"),
 				set: untyped #if haxe4 js.Syntax.code #else __js__ #end ("function (v) { return this.set_scaleMode (v); }")
+			},
+			"vsyncEnabled": {
+				get: untyped #if haxe4 js.Syntax.code #else __js__ #end ("function () { return this.get_vsyncEnabled (); }"),
+				set: untyped #if haxe4 js.Syntax.code #else __js__ #end ("function (v) { return this.set_vsyncEnabled (v); }")
 			},
 		});
 	}
@@ -3042,7 +3069,6 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 			__dispatchEvent(new FullScreenEvent(FullScreenEvent.FULL_SCREEN, false, false, false, true));
 		}
 	}
-
 	private function __resizeFromWindow():Void
 	{
 		if (__desiredLogicalWidth > 0 && __desiredLogicalHeight > 0)
@@ -3056,6 +3082,9 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 
 		__resize();
 	}
+
+	#else // lime
+	@:noCompletion private function __renderAfterEvent():Void {}
 	#end
 
 	@:noCompletion private function __onMouse(type:String, x:Float, y:Float, button:Int):Void
@@ -3873,6 +3902,8 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 		__configuredDrawableHeight = windowHeight;
 		#end
 
+		__contentsScaleFactor = window.scale;
+
 		__displayMatrix.identity();
 
 		// Assuming `fullScreenSourceRect` ignores `stageScaleMode`
@@ -4277,6 +4308,11 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 		return value;
 	}
 
+	@:noCompletion private function get_browserZoomFactor():Float
+	{
+		return 1;
+	}
+
 	@:noCompletion private function get_contentsScaleFactor():Float
 	{
 		return __contentsScaleFactor;
@@ -4516,6 +4552,17 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 	@:noCompletion private override function get_tabEnabled():Bool
 	{
 		return false;
+	}
+
+	@:noCompletion private function get_vsyncEnabled():Bool
+	{
+		return __vsyncEnabled;
+	}
+
+	@:noCompletion private function set_vsyncEnabled(value:Bool):Bool
+	{
+		// not available to change, so do nothing
+		return __vsyncEnabled;
 	}
 
 	@:noCompletion private override function set_tabEnabled(value:Bool):Bool
