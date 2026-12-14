@@ -933,6 +933,7 @@ import js.html.CanvasRenderingContext2D;
 		var minY = Math.POSITIVE_INFINITY;
 		var maxX = Math.NEGATIVE_INFINITY;
 		var maxY = Math.NEGATIVE_INFINITY;
+		var hasBounds = false;
 
 		var ri:Int;
 		var ti:Int;
@@ -976,11 +977,19 @@ import js.html.CanvasRenderingContext2D;
 			if (minY > tileRect.y) minY = tileRect.y;
 			if (maxX < tileRect.right) maxX = tileRect.right;
 			if (maxY < tileRect.bottom) maxY = tileRect.bottom;
+			hasBounds = true;
 		}
 
-		__inflateBounds(minX, minY);
-		__inflateBounds(maxX, maxY);
-		__inflateLogicalBounds(minX, minY, maxX, maxY, false);
+		// Every quad can be skipped (an index that is out of range, or a rectangle with no
+		// width or height). The min/max stay at infinity then, and inflating the bounds with
+		// those makes the whole object unbounded, which the software path turns into an
+		// allocation the size of the largest texture.
+		if (hasBounds)
+		{
+			__inflateBounds(minX, minY);
+			__inflateBounds(maxX, maxY);
+			__inflateLogicalBounds(minX, minY, maxX, maxY, false);
+		}
 
 		__commands.drawQuads(rects, indices, transforms);
 
@@ -1176,6 +1185,7 @@ import js.html.CanvasRenderingContext2D;
 		var minY = Math.POSITIVE_INFINITY;
 		var maxX = Math.NEGATIVE_INFINITY;
 		var maxY = Math.NEGATIVE_INFINITY;
+		var hasBounds = false;
 
 		for (i in 0...vertLength)
 		{
@@ -1186,11 +1196,16 @@ import js.html.CanvasRenderingContext2D;
 			if (minY > y) minY = y;
 			if (maxX < x) maxX = x;
 			if (maxY < y) maxY = y;
+			hasBounds = true;
 		}
 
-		__inflateBounds(minX, minY);
-		__inflateBounds(maxX, maxY);
-		__inflateLogicalBounds(minX, minY, maxX, maxY, false);
+		// No vertices leaves the min/max at infinity, which would make the bounds infinite.
+		if (hasBounds)
+		{
+			__inflateBounds(minX, minY);
+			__inflateBounds(maxX, maxY);
+			__inflateLogicalBounds(minX, minY, maxX, maxY, false);
+		}
 
 		__commands.drawTriangles(vertices != null ? vertices.copy() : null, indices != null ? indices.copy() : null, uvtData != null ? uvtData.copy() : null,
 			culling);
